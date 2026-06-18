@@ -1,0 +1,1539 @@
+const ComponentFunction = function() {
+  // @section:imports @depends:[]
+  const React = require('react');
+  const { useState, useEffect, useContext, useMemo, useCallback, useRef } = React;
+  const { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, Alert, Platform, StatusBar, ActivityIndicator, KeyboardAvoidingView, FlatList, Dimensions, Image } = require('react-native');
+  const { MaterialIcons, Ionicons, Feather } = require('@expo/vector-icons');
+  const { createBottomTabNavigator } = require('@react-navigation/bottom-tabs');
+  const { createStackNavigator } = require('@react-navigation/stack');
+  const { useSafeAreaInsets } = require('react-native-safe-area-context');
+  const { useQuery, useMutation, useStorage } = require('platform-hooks');
+  const { useCamera } = require('platform-hooks');
+  const { useAudio } = require('platform-hooks');
+  const { useShare } = require('platform-hooks');
+  // @end:imports
+
+  // @section:theme @depends:[]
+  const primaryColor = '#10B981';
+  const accentColor = '#059669';
+  const backgroundColor = '#F0FDF4';
+  const cardColor = '#FFFFFF';
+  const textPrimary = '#111827';
+  const textSecondary = '#6B7280';
+  const designStyle = 'modern';
+  const TAB_MENU_HEIGHT = Platform.OS === 'web' ? 56 : 49;
+  const SCROLL_EXTRA_PADDING = 16;
+  const WEB_TAB_MENU_PADDING = 90;
+  const FAB_SPACING = 16;
+  const HEADER_HEIGHT = 60;
+  // @end:theme
+
+  // @section:navigation-setup @depends:[]
+  const Tab = createBottomTabNavigator();
+  const Stack = createStackNavigator();
+  // @end:navigation-setup
+
+  // @section:ThemeContext @depends:[theme]
+  const ThemeContext = React.createContext({
+    theme: { colors: { primary: primaryColor, accent: accentColor, background: backgroundColor, card: cardColor, textPrimary: textPrimary, textSecondary: textSecondary, border: '#D1FAE5', success: '#10B981', error: '#EF4444', warning: '#F59E0B' } },
+    designStyle: designStyle,
+  });
+
+  const ThemeProvider = function(props) {
+    const lightTheme = useMemo(function() {
+      return {
+        colors: {
+          primary: primaryColor,
+          accent: accentColor,
+          background: backgroundColor,
+          card: cardColor,
+          textPrimary: textPrimary,
+          textSecondary: textSecondary,
+          border: '#D1FAE5',
+          success: '#10B981',
+          error: '#EF4444',
+          warning: '#F59E0B'
+        }
+      };
+    }, []);
+    const value = useMemo(function() {
+      return { theme: lightTheme, designStyle: designStyle };
+    }, [lightTheme]);
+    return React.createElement(ThemeContext.Provider, { value: value }, props.children);
+  };
+
+  const useTheme = function() { return useContext(ThemeContext); };
+  // @end:ThemeContext
+
+  // @section:RegistrationScreen @depends:[ThemeContext, styles]
+  const RegistrationScreen = function(props) {
+    var navigation = props.navigation;
+    var themeCtx = useTheme();
+    var theme = themeCtx.theme;
+    var insets = useSafeAreaInsets();
+
+    var fullNameState = useState('');
+    var fullName = fullNameState[0];
+    var setFullName = fullNameState[1];
+
+    var phoneState = useState('');
+    var phone = phoneState[0];
+    var setPhone = phoneState[1];
+
+    var loadingState = useState(false);
+    var loading = loadingState[0];
+    var setLoading = loadingState[1];
+
+    var handleSendOTP = function() {
+      if (!fullName.trim()) {
+        Platform.OS === 'web' ? window.alert('Please enter your full name') : Alert.alert('Error', 'Please enter your full name');
+        return;
+      }
+      if (!phone.trim() || phone.replace(/[^0-9]/g, '').length < 7) {
+        Platform.OS === 'web' ? window.alert('Please enter a valid phone number') : Alert.alert('Error', 'Please enter a valid phone number');
+        return;
+      }
+      setLoading(true);
+      var otp = String(Math.floor(100000 + Math.random() * 900000));
+      setTimeout(function() {
+        setLoading(false);
+        navigation.navigate('OTP', { fullName: fullName.trim(), phoneNumber: phone.trim(), otpCode: otp });
+      }, 1000);
+    };
+
+    var scrollH = Dimensions.get('window').height;
+
+    return React.createElement(View, { style: { flex: 1, backgroundColor: theme.colors.background }, componentId: 'registration-root' },
+      React.createElement(StatusBar, { barStyle: 'dark-content', backgroundColor: theme.colors.background }),
+      React.createElement(ScrollView, {
+        style: { flex: 1 },
+        contentContainerStyle: { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 40, paddingHorizontal: 24 },
+        keyboardShouldPersistTaps: 'handled',
+        showsVerticalScrollIndicator: false
+      },
+        React.createElement(View, { style: { alignItems: 'center', marginBottom: 40 }, componentId: 'reg-logo-area' },
+          React.createElement(View, {
+            style: { width: 88, height: 88, borderRadius: 24, backgroundColor: primaryColor, alignItems: 'center', justifyContent: 'center', marginBottom: 20, shadowColor: primaryColor, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 10 },
+            componentId: 'reg-logo-circle'
+          },
+            React.createElement(MaterialIcons, { name: 'spa', size: 48, color: '#FFFFFF' })
+          ),
+          React.createElement(Text, { style: styles.regTitle, componentId: 'reg-title' }, 'DermaTalk'),
+          React.createElement(Text, { style: styles.regSubtitle, componentId: 'reg-subtitle' }, 'Your personal skin health companion')
+        ),
+
+        React.createElement(View, { style: styles.regCard, componentId: 'reg-form-card' },
+          React.createElement(Text, { style: styles.cardTitle, componentId: 'reg-form-heading' }, 'Create Account'),
+          React.createElement(Text, { style: styles.cardSubtitle, componentId: 'reg-form-sub' }, 'Enter your details to get started'),
+
+          React.createElement(View, { style: styles.inputGroup, componentId: 'name-input-group' },
+            React.createElement(Text, { style: styles.inputLabel, componentId: 'name-label' }, 'Full Name'),
+            React.createElement(View, { style: styles.inputWrapper, componentId: 'name-input-wrapper' },
+              React.createElement(MaterialIcons, { name: 'person', size: 20, color: textSecondary, style: { marginLeft: 14 } }),
+              React.createElement(TextInput, {
+                style: styles.textInput,
+                value: fullName,
+                onChangeText: setFullName,
+                placeholder: 'Enter your full name',
+                placeholderTextColor: '#9CA3AF',
+                autoCapitalize: 'words',
+                autoCorrect: false,
+                componentId: 'input-full-name'
+              })
+            )
+          ),
+
+          React.createElement(View, { style: styles.inputGroup, componentId: 'phone-input-group' },
+            React.createElement(Text, { style: styles.inputLabel, componentId: 'phone-label' }, 'Phone Number'),
+            React.createElement(View, { style: styles.inputWrapper, componentId: 'phone-input-wrapper' },
+              React.createElement(MaterialIcons, { name: 'phone', size: 20, color: textSecondary, style: { marginLeft: 14 } }),
+              React.createElement(TextInput, {
+                style: styles.textInput,
+                value: phone,
+                onChangeText: function(text) { setPhone(text.replace(/[^0-9+\-() ]/g, '')); },
+                placeholder: '+1 (555) 000-0000',
+                placeholderTextColor: '#9CA3AF',
+                keyboardType: 'phone-pad',
+                autoCapitalize: 'none',
+                componentId: 'input-phone'
+              })
+            )
+          ),
+
+          React.createElement(TouchableOpacity, {
+            style: [styles.primaryBtn, loading ? { opacity: 0.7 } : {}],
+            onPress: handleSendOTP,
+            disabled: loading,
+            componentId: 'btn-send-otp'
+          },
+            loading
+              ? React.createElement(ActivityIndicator, { color: '#FFFFFF', size: 'small', componentId: 'reg-loading' })
+              : React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center' } },
+                  React.createElement(Text, { style: styles.primaryBtnText, componentId: 'btn-send-otp-text' }, 'Send OTP'),
+                  React.createElement(MaterialIcons, { name: 'arrow-forward', size: 20, color: '#FFFFFF', style: { marginLeft: 8 } })
+                )
+          )
+        ),
+
+        React.createElement(Text, { style: { textAlign: 'center', color: textSecondary, fontSize: 12, marginTop: 24 }, componentId: 'reg-footer-note' }, 'By registering, you agree to our Terms of Service')
+      )
+    );
+  };
+  // @end:RegistrationScreen
+
+  // @section:OTPScreen @depends:[ThemeContext, styles]
+  const OTPScreen = function(props) {
+    var navigation = props.navigation;
+    var route = props.route;
+    var params = route && route.params ? route.params : {};
+    var fullName = params.fullName || 'User';
+    var phoneNumber = params.phoneNumber || '';
+    var otpCode = params.otpCode || '123456';
+
+    var themeCtx = useTheme();
+    var theme = themeCtx.theme;
+    var insets = useSafeAreaInsets();
+
+    var otpState = useState(['', '', '', '', '', '']);
+    var otpDigits = otpState[0];
+    var setOtpDigits = otpState[1];
+
+    var loadingState = useState(false);
+    var loading = loadingState[0];
+    var setLoading = loadingState[1];
+
+    var errorState = useState('');
+    var errorMsg = errorState[0];
+    var setErrorMsg = errorState[1];
+
+    var inputRefs = useRef([null, null, null, null, null, null]);
+
+    var handleDigitChange = function(text, index) {
+      var digits = text.replace(/[^0-9]/g, '');
+      var newOtp = otpDigits.slice();
+      newOtp[index] = digits.slice(-1);
+      setOtpDigits(newOtp);
+      setErrorMsg('');
+      if (digits && index < 5 && inputRefs.current[index + 1]) {
+        inputRefs.current[index + 1].focus();
+      }
+    };
+
+    var handleKeyPress = function(key, index) {
+      if (key === 'Backspace' && !otpDigits[index] && index > 0 && inputRefs.current[index - 1]) {
+        inputRefs.current[index - 1].focus();
+      }
+    };
+
+    var insertUserMutation = useMutation('users', 'insert');
+    var mutateInsertUser = insertUserMutation.mutate;
+
+    var handleVerify = function() {
+      var entered = otpDigits.join('');
+      if (entered.length < 6) {
+        setErrorMsg('Please enter all 6 digits');
+        return;
+      }
+      if (entered !== otpCode) {
+        setErrorMsg('Invalid OTP. Please try again.');
+        var newOtp = ['', '', '', '', '', ''];
+        setOtpDigits(newOtp);
+        if (inputRefs.current[0]) { inputRefs.current[0].focus(); }
+        return;
+      }
+      setLoading(true);
+      mutateInsertUser({ full_name: fullName, phone_number: phoneNumber, is_verified: true })
+        .then(function(result) {
+          setLoading(false);
+          var userId = result && result[0] ? result[0].id : null;
+          navigation.replace('MainApp', { userId: userId, fullName: fullName, phoneNumber: phoneNumber });
+        })
+        .catch(function(err) {
+          setLoading(false);
+          navigation.replace('MainApp', { userId: null, fullName: fullName, phoneNumber: phoneNumber });
+        });
+    };
+
+    return React.createElement(View, { style: { flex: 1, backgroundColor: theme.colors.background }, componentId: 'otp-root' },
+      React.createElement(StatusBar, { barStyle: 'dark-content', backgroundColor: theme.colors.background }),
+      React.createElement(ScrollView, {
+        style: { flex: 1 },
+        contentContainerStyle: { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 40, paddingHorizontal: 24 },
+        keyboardShouldPersistTaps: 'handled'
+      },
+        React.createElement(TouchableOpacity, { onPress: function() { navigation.goBack(); }, style: { marginBottom: 24 }, componentId: 'otp-back-btn' },
+          React.createElement(MaterialIcons, { name: 'arrow-back', size: 24, color: textPrimary })
+        ),
+
+        React.createElement(View, { style: { marginBottom: 32 }, componentId: 'otp-header' },
+          React.createElement(View, {
+            style: { width: 72, height: 72, borderRadius: 20, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
+            componentId: 'otp-icon-bg'
+          },
+            React.createElement(MaterialIcons, { name: 'sms', size: 36, color: primaryColor })
+          ),
+          React.createElement(Text, { style: styles.regTitle, componentId: 'otp-title' }, 'Verify Phone'),
+          React.createElement(Text, { style: styles.regSubtitle, componentId: 'otp-subtitle' }, 'We sent a 6-digit code to'),
+          React.createElement(Text, { style: { fontSize: 16, fontWeight: '700', color: primaryColor, marginTop: 4 }, componentId: 'otp-phone-display' }, phoneNumber)
+        ),
+
+        React.createElement(View, { style: [styles.regCard, { paddingTop: 28 }], componentId: 'otp-demo-box' },
+          React.createElement(View, { style: { backgroundColor: '#ECFDF5', borderRadius: 10, padding: 14, marginBottom: 24, flexDirection: 'row', alignItems: 'center' }, componentId: 'otp-demo-hint' },
+            React.createElement(MaterialIcons, { name: 'info', size: 18, color: primaryColor, style: { marginRight: 8 } }),
+            React.createElement(Text, { style: { color: accentColor, fontSize: 13, fontWeight: '600', flex: 1 }, componentId: 'otp-demo-text' },
+              'Demo OTP: ' + otpCode
+            )
+          ),
+
+          React.createElement(Text, { style: [styles.inputLabel, { textAlign: 'center', marginBottom: 16 }], componentId: 'otp-enter-label' }, 'Enter verification code'),
+
+          React.createElement(View, { style: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }, componentId: 'otp-digits-row' },
+            otpDigits.map(function(digit, index) {
+              return React.createElement(TextInput, {
+                key: String(index),
+                ref: function(r) { inputRefs.current[index] = r; },
+                style: [styles.otpInput, digit ? styles.otpInputFilled : {}, errorMsg ? styles.otpInputError : {}],
+                value: digit,
+                onChangeText: function(text) { handleDigitChange(text, index); },
+                onKeyPress: function(e) { handleKeyPress(e.nativeEvent.key, index); },
+                keyboardType: 'numeric',
+                maxLength: 1,
+                textAlign: 'center',
+                selectTextOnFocus: true,
+                componentId: 'otp-digit-' + index
+              });
+            })
+          ),
+
+          errorMsg
+            ? React.createElement(Text, { style: { color: theme.colors.error, fontSize: 13, textAlign: 'center', marginBottom: 12 }, componentId: 'otp-error' }, errorMsg)
+            : null,
+
+          React.createElement(TouchableOpacity, {
+            style: [styles.primaryBtn, { marginTop: 8 }, loading ? { opacity: 0.7 } : {}],
+            onPress: handleVerify,
+            disabled: loading,
+            componentId: 'btn-verify-otp'
+          },
+            loading
+              ? React.createElement(ActivityIndicator, { color: '#FFFFFF', size: 'small', componentId: 'otp-loading' })
+              : React.createElement(Text, { style: styles.primaryBtnText, componentId: 'btn-verify-text' }, 'Verify & Continue')
+          ),
+
+          React.createElement(TouchableOpacity, { style: { padding: 14, alignItems: 'center' }, componentId: 'btn-resend' },
+            React.createElement(Text, { style: { color: primaryColor, fontSize: 14, fontWeight: '600' }, componentId: 'resend-text' }, "Didn't receive code? Resend")
+          )
+        )
+      )
+    );
+  };
+  // @end:OTPScreen
+
+  // @section:NewConsultation-state @depends:[ThemeContext]
+  var useNewConsultationState = function(currentUserId) {
+    var themeCtx = useTheme();
+    var theme = themeCtx.theme;
+
+    var descState = useState('');
+    var description = descState[0];
+    var setDescription = descState[1];
+
+    var recordingState = useState(false);
+    var isRecordingActive = recordingState[0];
+    var setIsRecordingActive = recordingState[1];
+
+    var voiceUriState = useState(null);
+    var voiceUri = voiceUriState[0];
+    var setVoiceUri = voiceUriState[1];
+
+    var voiceDurState = useState(0);
+    var voiceDuration = voiceDurState[0];
+    var setVoiceDuration = voiceDurState[1];
+
+    var submittingState = useState(false);
+    var submitting = submittingState[0];
+    var setSubmitting = submittingState[1];
+
+    var successState = useState(false);
+    var showSuccess = successState[0];
+    var setShowSuccess = successState[1];
+
+    var playingState = useState(false);
+    var isPlayingVoice = playingState[0];
+    var setIsPlayingVoice = playingState[1];
+
+    return {
+      theme: theme,
+      description: description,
+      setDescription: setDescription,
+      isRecordingActive: isRecordingActive,
+      setIsRecordingActive: setIsRecordingActive,
+      voiceUri: voiceUri,
+      setVoiceUri: setVoiceUri,
+      voiceDuration: voiceDuration,
+      setVoiceDuration: setVoiceDuration,
+      submitting: submitting,
+      setSubmitting: setSubmitting,
+      showSuccess: showSuccess,
+      setShowSuccess: setShowSuccess,
+      isPlayingVoice: isPlayingVoice,
+      setIsPlayingVoice: setIsPlayingVoice
+    };
+  };
+  // @end:NewConsultation-state
+
+  // @section:NewConsultation-SuccessModal @depends:[styles]
+  var SuccessModal = function(props) {
+    var visible = props.visible;
+    var theme = props.theme;
+    var onClose = props.onClose;
+    var insetsTop = props.insetsTop;
+    var insetsBottom = props.insetsBottom;
+
+    return React.createElement(Modal, {
+      visible: visible,
+      animationType: 'fade',
+      transparent: true,
+      onRequestClose: onClose
+    },
+      React.createElement(View, {
+        style: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', marginTop: insetsTop },
+        componentId: 'success-modal-overlay'
+      },
+        React.createElement(View, {
+          style: { width: '80%', backgroundColor: theme.colors.card, borderRadius: 20, padding: 32, alignItems: 'center', paddingBottom: insetsBottom + 24 },
+          componentId: 'success-modal-content'
+        },
+          React.createElement(View, {
+            style: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
+            componentId: 'success-icon-bg'
+          },
+            React.createElement(MaterialIcons, { name: 'check-circle', size: 48, color: primaryColor })
+          ),
+          React.createElement(Text, { style: { fontSize: 22, fontWeight: '700', color: textPrimary, marginBottom: 8 }, componentId: 'success-title' }, 'Submitted!'),
+          React.createElement(Text, { style: { fontSize: 14, color: textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 24 }, componentId: 'success-msg' }, 'Your skin concern has been documented successfully.'),
+          React.createElement(TouchableOpacity, {
+            style: [styles.primaryBtn, { width: '100%' }],
+            onPress: onClose,
+            componentId: 'success-close-btn'
+          },
+            React.createElement(Text, { style: styles.primaryBtnText, componentId: 'success-close-text' }, 'Continue')
+          )
+        )
+      )
+    );
+  };
+  // @end:NewConsultation-SuccessModal
+
+  // @section:NewConsultationScreen @depends:[NewConsultation-state, NewConsultation-SuccessModal, styles]
+  const NewConsultationScreen = function(props) {
+    var navigation = props.navigation;
+    var route = props.route;
+
+    var themeCtx = useTheme();
+    var theme = themeCtx.theme;
+    var insets = useSafeAreaInsets();
+
+    var currentUserState = useStorage('currentUser', null);
+    var currentUser = currentUserState[0];
+
+    var state = useNewConsultationState(currentUser ? currentUser.id : null);
+
+    var cameraHook = useCamera();
+    var photo = cameraHook.photo;
+    var takePhoto = cameraHook.takePhoto;
+    var pickImage = cameraHook.pickImage;
+    var cameraError = cameraHook.error;
+
+    var audioHook = useAudio();
+    var startRecording = audioHook.startRecording;
+    var stopRecording = audioHook.stopRecording;
+    var playAudio = audioHook.play;
+    var pauseAudio = audioHook.pause;
+    var isRecordingNative = audioHook.isRecording;
+    var isPlayingNative = audioHook.isPlaying;
+
+    var webAudioRef = useRef(null);
+    var webIsPlayingState = useState(false);
+    var webIsPlaying = webIsPlayingState[0];
+    var setWebIsPlaying = webIsPlayingState[1];
+
+    var submissionMutation = useMutation('submissions', 'insert');
+    var mutateSubmission = submissionMutation.mutate;
+
+    useEffect(function() {
+      return function() {
+        if (webAudioRef.current) { webAudioRef.current.pause(); webAudioRef.current = null; }
+      };
+    }, []);
+
+    var isCurrentlyPlaying = Platform.OS === 'web' ? webIsPlaying : isPlayingNative;
+    var isCurrentlyRecording = Platform.OS === 'web' ? false : isRecordingNative;
+
+    var handleTakePhoto = useCallback(function() {
+      takePhoto().then(function(result) {
+        if (result.error) {
+          Platform.OS === 'web' ? window.alert('Camera error: ' + result.error) : Alert.alert('Camera Error', result.error);
+        }
+      });
+    }, [takePhoto]);
+
+    var handlePickImage = useCallback(function() {
+      pickImage({ allowsEditing: true }).then(function(result) {
+        if (result.error) {
+          Platform.OS === 'web' ? window.alert('Gallery error: ' + result.error) : Alert.alert('Gallery Error', result.error);
+        }
+      });
+    }, [pickImage]);
+
+    var handleRecordToggle = useCallback(function() {
+      if (Platform.OS === 'web') {
+        Platform.OS === 'web' ? window.alert('Voice recording is not available on web. Please use the mobile app.') : null;
+        return;
+      }
+      if (isCurrentlyRecording) {
+        stopRecording().then(function(result) {
+          state.setIsRecordingActive(false);
+          if (result.error) {
+            Alert.alert('Recording Error', result.error);
+          } else if (result.uri) {
+            state.setVoiceUri(result.uri);
+            state.setVoiceDuration(result.duration || 0);
+          }
+        });
+      } else {
+        state.setIsRecordingActive(true);
+        startRecording().catch(function(err) {
+          state.setIsRecordingActive(false);
+          Alert.alert('Microphone Required', 'Please allow microphone access to record voice notes.');
+        });
+      }
+    }, [isCurrentlyRecording, startRecording, stopRecording, state]);
+
+    var handlePlayVoice = useCallback(function() {
+      if (!state.voiceUri) return;
+      if (Platform.OS === 'web') {
+        if (!webAudioRef.current) {
+          webAudioRef.current = new Audio(state.voiceUri);
+          webAudioRef.current.onended = function() { setWebIsPlaying(false); };
+        }
+        if (webIsPlaying) { webAudioRef.current.pause(); setWebIsPlaying(false); }
+        else { webAudioRef.current.play(); setWebIsPlaying(true); }
+      } else {
+        if (isPlayingNative) { pauseAudio(); }
+        else { playAudio(state.voiceUri); }
+      }
+    }, [state.voiceUri, webIsPlaying, isPlayingNative, playAudio, pauseAudio]);
+
+    var handleSubmit = useCallback(function() {
+      if (!photo && !state.description.trim() && !state.voiceUri) {
+        Platform.OS === 'web' ? window.alert('Please add a photo, description, or voice note before submitting.') : Alert.alert('Incomplete', 'Please add a photo, description, or voice note before submitting.');
+        return;
+      }
+      state.setSubmitting(true);
+      var userId = currentUser ? currentUser.id : null;
+      mutateSubmission({
+        user_id: userId,
+        photo_data: photo ? photo.uri : null,
+        text_description: state.description.trim() || null,
+        voice_note_data: state.voiceUri || null,
+        voice_note_duration: state.voiceDuration || null,
+        submission_notes: null
+      }).then(function() {
+        state.setSubmitting(false);
+        state.setShowSuccess(true);
+        state.setDescription('');
+        state.setVoiceUri(null);
+        state.setVoiceDuration(0);
+      }).catch(function(err) {
+        state.setSubmitting(false);
+        Platform.OS === 'web' ? window.alert('Submission failed. Please try again.') : Alert.alert('Error', 'Submission failed. Please try again.');
+      });
+    }, [photo, state, currentUser, mutateSubmission]);
+
+    var handleSuccessClose = useCallback(function() {
+      state.setShowSuccess(false);
+    }, [state]);
+
+    var scrollBottomPadding = Platform.OS === 'web' ? WEB_TAB_MENU_PADDING : TAB_MENU_HEIGHT + insets.bottom + SCROLL_EXTRA_PADDING;
+
+    return React.createElement(View, { style: { flex: 1, backgroundColor: theme.colors.background }, componentId: 'consultation-root' },
+      React.createElement(View, {
+        style: { height: HEADER_HEIGHT + insets.top, paddingTop: insets.top, backgroundColor: cardColor, borderBottomWidth: 1, borderBottomColor: '#D1FAE5', justifyContent: 'center', paddingHorizontal: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 3 },
+        componentId: 'consultation-header'
+      },
+        React.createElement(Text, { style: styles.screenHeaderTitle, componentId: 'consultation-header-title' }, 'New Consultation'),
+        React.createElement(Text, { style: { fontSize: 12, color: textSecondary, marginTop: 1 }, componentId: 'consultation-header-sub' }, 'Document your skin concern')
+      ),
+
+      React.createElement(KeyboardAvoidingView, {
+        style: { flex: 1 },
+        behavior: Platform.OS === 'ios' ? 'padding' : (Platform.OS === 'web' ? undefined : 'height')
+      },
+        React.createElement(ScrollView, {
+          style: { flex: 1 },
+          contentContainerStyle: { paddingTop: 20, paddingBottom: scrollBottomPadding, paddingHorizontal: 16 },
+          showsVerticalScrollIndicator: false,
+          keyboardShouldPersistTaps: 'handled'
+        },
+          React.createElement(View, { style: styles.sectionCard, componentId: 'photo-section-card' },
+            React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 }, componentId: 'photo-section-head' },
+              React.createElement(View, { style: styles.sectionIconBg, componentId: 'photo-icon-bg' },
+                React.createElement(MaterialIcons, { name: 'camera-alt', size: 18, color: primaryColor })
+              ),
+              React.createElement(Text, { style: styles.sectionTitle, componentId: 'photo-section-title' }, 'Photo'),
+              React.createElement(Text, { style: styles.sectionBadge, componentId: 'photo-optional-badge' }, 'Optional')
+            ),
+
+            photo
+              ? React.createElement(View, { style: { marginBottom: 12 }, componentId: 'photo-preview-wrapper' },
+                  React.createElement(Image, {
+                    source: { uri: photo.uri },
+                    style: { width: '100%', height: 220, borderRadius: 12, backgroundColor: '#E5E7EB', overflow: 'hidden' },
+                    resizeMode: 'cover',
+                    componentId: 'captured-skin-photo'
+                  }),
+                  React.createElement(View, { style: { flexDirection: 'row', marginTop: 10, gap: 8 }, componentId: 'photo-action-row' },
+                    React.createElement(TouchableOpacity, {
+                      style: [styles.outlineBtn, { flex: 1 }],
+                      onPress: handleTakePhoto,
+                      componentId: 'btn-retake-photo'
+                    },
+                      React.createElement(MaterialIcons, { name: 'refresh', size: 16, color: primaryColor }),
+                      React.createElement(Text, { style: [styles.outlineBtnText, { marginLeft: 6 }], componentId: 'retake-text' }, 'Retake')
+                    ),
+                    React.createElement(TouchableOpacity, {
+                      style: [styles.outlineBtn, { flex: 1 }],
+                      onPress: handlePickImage,
+                      componentId: 'btn-gallery-replace'
+                    },
+                      React.createElement(MaterialIcons, { name: 'photo-library', size: 16, color: primaryColor }),
+                      React.createElement(Text, { style: [styles.outlineBtnText, { marginLeft: 6 }], componentId: 'gallery-text' }, 'Gallery')
+                    )
+                  )
+                )
+              : React.createElement(View, { style: { flexDirection: 'row', gap: 10 }, componentId: 'photo-empty-btns' },
+                  React.createElement(TouchableOpacity, {
+                    style: styles.photoBtn,
+                    onPress: handleTakePhoto,
+                    componentId: 'btn-take-photo'
+                  },
+                    React.createElement(MaterialIcons, { name: 'camera-alt', size: 28, color: primaryColor }),
+                    React.createElement(Text, { style: styles.photoBtnText, componentId: 'take-photo-text' }, 'Camera')
+                  ),
+                  React.createElement(TouchableOpacity, {
+                    style: styles.photoBtn,
+                    onPress: handlePickImage,
+                    componentId: 'btn-pick-gallery'
+                  },
+                    React.createElement(MaterialIcons, { name: 'photo-library', size: 28, color: primaryColor }),
+                    React.createElement(Text, { style: styles.photoBtnText, componentId: 'pick-gallery-text' }, 'Gallery')
+                  )
+                ),
+
+            cameraError
+              ? React.createElement(Text, { style: { color: theme.colors.error, fontSize: 12, marginTop: 8 }, componentId: 'camera-error-text' }, cameraError)
+              : null
+          ),
+
+          React.createElement(View, { style: [styles.sectionCard, { marginTop: 12 }], componentId: 'desc-section-card' },
+            React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 }, componentId: 'desc-section-head' },
+              React.createElement(View, { style: styles.sectionIconBg, componentId: 'desc-icon-bg' },
+                React.createElement(MaterialIcons, { name: 'description', size: 18, color: primaryColor })
+              ),
+              React.createElement(Text, { style: styles.sectionTitle, componentId: 'desc-section-title' }, 'Description'),
+              React.createElement(Text, { style: styles.sectionBadge, componentId: 'desc-optional-badge' }, 'Optional')
+            ),
+            React.createElement(TextInput, {
+              style: styles.descInput,
+              value: state.description,
+              onChangeText: state.setDescription,
+              placeholder: 'Describe your skin concern in detail... (e.g., redness, itching, duration, location)',
+              placeholderTextColor: '#9CA3AF',
+              multiline: true,
+              numberOfLines: 5,
+              textAlignVertical: 'top',
+              componentId: 'input-description'
+            }),
+            React.createElement(Text, { style: { fontSize: 11, color: textSecondary, marginTop: 6, textAlign: 'right' }, componentId: 'desc-char-count' }, state.description.length + ' characters')
+          ),
+
+          React.createElement(View, { style: [styles.sectionCard, { marginTop: 12 }], componentId: 'voice-section-card' },
+            React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 }, componentId: 'voice-section-head' },
+              React.createElement(View, { style: styles.sectionIconBg, componentId: 'voice-icon-bg' },
+                React.createElement(MaterialIcons, { name: 'mic', size: 18, color: primaryColor })
+              ),
+              React.createElement(Text, { style: styles.sectionTitle, componentId: 'voice-section-title' }, 'Voice Note'),
+              React.createElement(Text, { style: styles.sectionBadge, componentId: 'voice-optional-badge' }, 'Optional')
+            ),
+
+            Platform.OS === 'web'
+              ? React.createElement(View, { style: { backgroundColor: '#FEF3C7', borderRadius: 10, padding: 14, flexDirection: 'row', alignItems: 'center' }, componentId: 'voice-web-note' },
+                  React.createElement(MaterialIcons, { name: 'info-outline', size: 18, color: '#D97706', style: { marginRight: 8 } }),
+                  React.createElement(Text, { style: { color: '#92400E', fontSize: 13, flex: 1 }, componentId: 'voice-web-note-text' }, 'Voice recording is available on the mobile app.')
+                )
+              : React.createElement(View, { componentId: 'voice-native-controls' },
+                  React.createElement(View, { style: { alignItems: 'center', marginBottom: 16 }, componentId: 'voice-record-area' },
+                    React.createElement(TouchableOpacity, {
+                      style: [
+                        styles.recordBtn,
+                        isCurrentlyRecording ? styles.recordBtnActive : {}
+                      ],
+                      onPress: handleRecordToggle,
+                      componentId: 'btn-record-toggle'
+                    },
+                      React.createElement(MaterialIcons, {
+                        key: isCurrentlyRecording ? 'stop' : 'mic',
+                        name: isCurrentlyRecording ? 'stop' : 'mic',
+                        size: 32,
+                        color: '#FFFFFF'
+                      })
+                    ),
+                    React.createElement(Text, { style: { fontSize: 13, color: isCurrentlyRecording ? theme.colors.error : textSecondary, marginTop: 10, fontWeight: '500' }, componentId: 'record-status-text' },
+                      isCurrentlyRecording ? '● Recording... Tap to stop' : 'Tap to record voice note'
+                    )
+                  ),
+
+                  state.voiceUri
+                    ? React.createElement(View, { style: styles.voicePlayCard, componentId: 'voice-play-card' },
+                        React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', flex: 1 }, componentId: 'voice-info-row' },
+                          React.createElement(View, { style: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginRight: 12 }, componentId: 'voice-waveform-icon' },
+                            React.createElement(MaterialIcons, { name: 'graphic-eq', size: 22, color: primaryColor })
+                          ),
+                          React.createElement(View, { componentId: 'voice-meta' },
+                            React.createElement(Text, { style: { fontSize: 14, fontWeight: '600', color: textPrimary }, componentId: 'voice-label' }, 'Voice Note'),
+                            React.createElement(Text, { style: { fontSize: 12, color: textSecondary, marginTop: 2 }, componentId: 'voice-duration' }, state.voiceDuration ? Math.round(state.voiceDuration) + 's recorded' : 'Recorded')
+                          )
+                        ),
+                        React.createElement(TouchableOpacity, {
+                          style: styles.playBtn,
+                          onPress: handlePlayVoice,
+                          componentId: 'btn-play-voice'
+                        },
+                          React.createElement(MaterialIcons, {
+                            key: isCurrentlyPlaying ? 'pause-voice' : 'play-voice',
+                            name: isCurrentlyPlaying ? 'pause' : 'play-arrow',
+                            size: 22,
+                            color: primaryColor
+                          })
+                        ),
+                        React.createElement(TouchableOpacity, {
+                          style: { padding: 8, marginLeft: 4 },
+                          onPress: function() { state.setVoiceUri(null); state.setVoiceDuration(0); },
+                          componentId: 'btn-delete-voice'
+                        },
+                          React.createElement(MaterialIcons, { name: 'delete-outline', size: 20, color: theme.colors.error })
+                        )
+                      )
+                    : null
+                )
+          ),
+
+          React.createElement(TouchableOpacity, {
+            style: [styles.primaryBtn, { marginTop: 20 }, state.submitting ? { opacity: 0.7 } : {}],
+            onPress: handleSubmit,
+            disabled: state.submitting,
+            componentId: 'btn-submit-consultation'
+          },
+            state.submitting
+              ? React.createElement(ActivityIndicator, { color: '#FFFFFF', size: 'small', componentId: 'submit-loading' })
+              : React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center' } },
+                  React.createElement(MaterialIcons, { name: 'send', size: 20, color: '#FFFFFF' }),
+                  React.createElement(Text, { style: [styles.primaryBtnText, { marginLeft: 8 }], componentId: 'submit-btn-text' }, 'Submit Consultation')
+                )
+          )
+        )
+      ),
+
+      React.createElement(SuccessModal, {
+        visible: state.showSuccess,
+        theme: theme,
+        onClose: handleSuccessClose,
+        insetsTop: insets.top,
+        insetsBottom: insets.bottom
+      })
+    );
+  };
+  // @end:NewConsultationScreen
+
+  // @section:HistoryScreen @depends:[ThemeContext, styles]
+  const HistoryScreen = function(props) {
+    var navigation = props.navigation;
+    var themeCtx = useTheme();
+    var theme = themeCtx.theme;
+    var insets = useSafeAreaInsets();
+
+    var currentUserState = useStorage('currentUser', null);
+    var currentUser = currentUserState[0];
+
+    var queryResult = useQuery('submissions', {}, { column: 'created_at', ascending: false });
+    var submissions = queryResult.data;
+    var loading = queryResult.loading;
+    var refetch = queryResult.refetch;
+
+    var deleteSubmissionMutation = useMutation('submissions', 'delete');
+
+    var filteredSubmissions = useMemo(function() {
+      if (!submissions || !submissions.length) return [];
+      if (!currentUser || !currentUser.id) return submissions;
+      return submissions.filter(function(s) { return s.user_id === currentUser.id; });
+    }, [submissions, currentUser]);
+
+    var scrollBottomPadding = Platform.OS === 'web' ? WEB_TAB_MENU_PADDING : TAB_MENU_HEIGHT + insets.bottom + SCROLL_EXTRA_PADDING;
+
+    var formatDate = function(dateStr) {
+      if (!dateStr) return 'Unknown date';
+      try {
+        var d = new Date(dateStr);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      } catch (e) { return dateStr; }
+    };
+
+    var handleDeleteSubmission = function(submissionId, submissionDate) {
+      Alert.alert(
+        'Delete Submission',
+        'Are you sure you want to delete this submission from ' + formatDate(submissionDate) + '? This action cannot be undone.',
+        [
+          { text: 'Cancel', onPress: function() {}, style: 'cancel' },
+          {
+            text: 'Delete',
+            onPress: function() {
+              deleteSubmissionMutation(submissionId).then(function() {
+                refetch();
+              }).catch(function(err) {
+                Alert.alert('Error', 'Failed to delete submission. Please try again.');
+              });
+            },
+            style: 'destructive'
+          }
+        ]
+      );
+    };
+
+    var renderSubmissionItem = function(item, index) {
+      var hasPhoto = !!(item.photo_data);
+      var hasVoice = !!(item.voice_note_data);
+      var hasText = !!(item.text_description && item.text_description.trim());
+
+      return React.createElement(View, {
+        key: item.id || String(index),
+        style: { marginBottom: 12 },
+        componentId: 'history-item-wrapper-' + index
+      },
+        React.createElement(TouchableOpacity, {
+          style: styles.historyCard,
+          onPress: function() { navigation.push('SubmissionDetail', { submissionId: item.id, submissionData: item }); },
+          componentId: 'history-item-' + index
+        },
+          React.createElement(View, { style: { flexDirection: 'row' }, componentId: 'history-item-row-' + index },
+            hasPhoto
+              ? React.createElement(Image, {
+                  source: { uri: item.photo_data },
+                  style: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#E5E7EB', overflow: 'hidden', marginRight: 14 },
+                  resizeMode: 'cover',
+                  componentId: 'history-photo-' + index
+                })
+              : React.createElement(View, {
+                  style: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', marginRight: 14 },
+                  componentId: 'history-no-photo-' + index
+                },
+                  React.createElement(MaterialIcons, { name: 'image-not-supported', size: 28, color: '#86EFAC' })
+                ),
+
+            React.createElement(View, { style: { flex: 1 }, componentId: 'history-item-info-' + index },
+              React.createElement(Text, { style: styles.historyDate, componentId: 'history-date-' + index }, formatDate(item.created_at)),
+              hasText
+                ? React.createElement(Text, {
+                    style: styles.historyDesc,
+                    numberOfLines: 2,
+                    componentId: 'history-desc-' + index
+                  }, item.text_description)
+                : React.createElement(Text, { style: [styles.historyDesc, { fontStyle: 'italic' }], componentId: 'history-no-desc-' + index }, 'No text description'),
+
+              React.createElement(View, { style: { flexDirection: 'row', marginTop: 8, gap: 6 }, componentId: 'history-tags-' + index },
+                hasPhoto ? React.createElement(View, { style: styles.tagChip, componentId: 'tag-photo-' + index },
+                  React.createElement(MaterialIcons, { name: 'camera-alt', size: 10, color: primaryColor }),
+                  React.createElement(Text, { style: styles.tagText, componentId: 'tag-photo-text-' + index }, 'Photo')
+                ) : null,
+                hasVoice ? React.createElement(View, { style: styles.tagChip, componentId: 'tag-voice-' + index },
+                  React.createElement(MaterialIcons, { name: 'mic', size: 10, color: primaryColor }),
+                  React.createElement(Text, { style: styles.tagText, componentId: 'tag-voice-text-' + index }, 'Voice')
+                ) : null,
+                hasText ? React.createElement(View, { style: styles.tagChip, componentId: 'tag-text-' + index },
+                  React.createElement(MaterialIcons, { name: 'description', size: 10, color: primaryColor }),
+                  React.createElement(Text, { style: styles.tagText, componentId: 'tag-text-text-' + index }, 'Text')
+                ) : null
+              )
+            ),
+
+            React.createElement(MaterialIcons, { name: 'chevron-right', size: 22, color: '#D1FAE5', style: { alignSelf: 'center' } })
+          )
+        ),
+        React.createElement(View, { style: { flexDirection: 'row', justifyContent: 'flex-end', paddingRight: 16, paddingTop: 8, gap: 8 }, componentId: 'history-actions-' + index },
+          React.createElement(TouchableOpacity, {
+            style: styles.deleteBtn,
+            onPress: function() { handleDeleteSubmission(item.id, item.created_at); },
+            componentId: 'delete-btn-' + index
+          },
+            React.createElement(MaterialIcons, { name: 'delete-outline', size: 16, color: '#EF4444' }),
+            React.createElement(Text, { style: styles.deleteBtnText, componentId: 'delete-btn-text-' + index }, 'Delete')
+          )
+        )
+      );
+    };
+
+    return React.createElement(View, { style: { flex: 1, backgroundColor: theme.colors.background }, componentId: 'history-root' },
+      React.createElement(View, {
+        style: { height: HEADER_HEIGHT + insets.top, paddingTop: insets.top, backgroundColor: cardColor, borderBottomWidth: 1, borderBottomColor: '#D1FAE5', justifyContent: 'center', paddingHorizontal: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 3 },
+        componentId: 'history-header'
+      },
+        React.createElement(Text, { style: styles.screenHeaderTitle, componentId: 'history-header-title' }, 'My History'),
+        React.createElement(Text, { style: { fontSize: 12, color: textSecondary, marginTop: 1 }, componentId: 'history-header-sub' }, 'All documented skin concerns')
+      ),
+
+      loading
+        ? React.createElement(View, { style: { flex: 1, alignItems: 'center', justifyContent: 'center' }, componentId: 'history-loading' },
+            React.createElement(ActivityIndicator, { size: 'large', color: primaryColor, componentId: 'history-spinner' }),
+            React.createElement(Text, { style: { color: textSecondary, marginTop: 12 }, componentId: 'history-loading-text' }, 'Loading...')
+          )
+        : filteredSubmissions.length === 0
+          ? React.createElement(View, { style: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }, componentId: 'history-empty' },
+              React.createElement(View, {
+                style: { width: 100, height: 100, borderRadius: 50, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
+                componentId: 'history-empty-icon-bg'
+              },
+                React.createElement(MaterialIcons, { name: 'history', size: 48, color: '#86EFAC' })
+              ),
+              React.createElement(Text, { style: { fontSize: 20, fontWeight: '700', color: textPrimary, marginBottom: 8, textAlign: 'center' }, componentId: 'history-empty-title' }, 'No Consultations Yet'),
+              React.createElement(Text, { style: { fontSize: 14, color: textSecondary, textAlign: 'center', lineHeight: 21 }, componentId: 'history-empty-text' }, 'Start documenting your skin concerns by tapping the + button below.')
+            )
+          : React.createElement(ScrollView, {
+              style: { flex: 1 },
+              contentContainerStyle: { paddingTop: 16, paddingBottom: scrollBottomPadding, paddingHorizontal: 16 },
+              showsVerticalScrollIndicator: false
+            },
+              React.createElement(Text, { style: { fontSize: 13, color: textSecondary, marginBottom: 12, fontWeight: '500' }, componentId: 'history-count-label' },
+                filteredSubmissions.length + ' consultation' + (filteredSubmissions.length === 1 ? '' : 's')
+              ),
+              filteredSubmissions.map(function(item, index) { return renderSubmissionItem(item, index); })
+            )
+    );
+  };
+  // @end:HistoryScreen
+
+  // @section:SubmissionDetailScreen @depends:[ThemeContext, styles]
+  const SubmissionDetailScreen = function(props) {
+    var navigation = props.navigation;
+    var route = props.route;
+    var params = route && route.params ? route.params : {};
+    var submissionData = params.submissionData || null;
+
+    var themeCtx = useTheme();
+    var theme = themeCtx.theme;
+    var insets = useSafeAreaInsets();
+
+    var audioHook = useAudio();
+    var playAudio = audioHook.play;
+    var pauseAudio = audioHook.pause;
+    var isPlayingNative = audioHook.isPlaying;
+
+    var shareHook = useShare();
+    var shareContent = shareHook.share;
+
+    var webAudioRef = useRef(null);
+    var webIsPlayingState = useState(false);
+    var webIsPlaying = webIsPlayingState[0];
+    var setWebIsPlaying = webIsPlayingState[1];
+
+    useEffect(function() {
+      return function() {
+        if (webAudioRef.current) { webAudioRef.current.pause(); webAudioRef.current = null; }
+      };
+    }, []);
+
+    var isCurrentlyPlaying = Platform.OS === 'web' ? webIsPlaying : isPlayingNative;
+
+    var item = submissionData || { photo_data: null, text_description: 'Loading...', voice_note_data: null, voice_note_duration: null, created_at: null };
+
+    var formatDate = function(dateStr) {
+      if (!dateStr) return 'Unknown date';
+      try {
+        var d = new Date(dateStr);
+        return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      } catch (e) { return dateStr; }
+    };
+
+    var formatDateTime = function(dateStr) {
+      if (!dateStr) return 'Unknown date and time';
+      try {
+        var d = new Date(dateStr);
+        var dateFormatted = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        var timeFormatted = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+        return dateFormatted + ' at ' + timeFormatted;
+      } catch (e) { return dateStr; }
+    };
+
+    var handlePlayVoice = function() {
+      if (!item.voice_note_data) return;
+      if (Platform.OS === 'web') {
+        if (!webAudioRef.current) {
+          webAudioRef.current = new Audio(item.voice_note_data);
+          webAudioRef.current.onended = function() { setWebIsPlaying(false); };
+        }
+        if (webIsPlaying) { webAudioRef.current.pause(); setWebIsPlaying(false); }
+        else { webAudioRef.current.play(); setWebIsPlaying(true); }
+      } else {
+        if (isPlayingNative) { pauseAudio(); }
+        else { playAudio(item.voice_note_data); }
+      }
+    };
+
+    var handleShare = function() {
+      var msg = 'DermaTalk Consultation Record\n\n';
+      msg += 'Date & Time: ' + formatDateTime(item.created_at) + '\n';
+      if (item.text_description) { msg += 'Description: ' + item.text_description + '\n'; }
+      if (item.voice_note_data) { msg += '(Voice note attached)\n'; }
+      shareContent({ message: msg }).then(function(result) {
+        if (result.error) {
+          Platform.OS === 'web' ? window.alert('Share error: ' + result.error) : Alert.alert('Error', result.error);
+        }
+      });
+    };
+
+    var scrollBottomPadding = insets.bottom + SCROLL_EXTRA_PADDING;
+
+    return React.createElement(View, { style: { flex: 1, backgroundColor: theme.colors.background }, componentId: 'detail-root' },
+      React.createElement(View, {
+        style: { height: HEADER_HEIGHT + insets.top, paddingTop: insets.top, backgroundColor: cardColor, borderBottomWidth: 1, borderBottomColor: '#D1FAE5', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 3 },
+        componentId: 'detail-header'
+      },
+        React.createElement(TouchableOpacity, {
+          onPress: function() { navigation.goBack(); },
+          style: { marginRight: 12, padding: 4 },
+          componentId: 'detail-back-btn'
+        },
+          React.createElement(MaterialIcons, { name: 'arrow-back', size: 24, color: textPrimary })
+        ),
+        React.createElement(View, { style: { flex: 1 }, componentId: 'detail-header-text' },
+          React.createElement(Text, { style: styles.screenHeaderTitle, componentId: 'detail-title' }, 'Consultation Details'),
+          React.createElement(Text, { style: { fontSize: 11, color: textSecondary }, componentId: 'detail-date-header' }, formatDateTime(item.created_at))
+        ),
+        React.createElement(TouchableOpacity, {
+          onPress: handleShare,
+          style: { padding: 8, borderRadius: 8, backgroundColor: '#ECFDF5' },
+          componentId: 'detail-share-btn'
+        },
+          React.createElement(MaterialIcons, { name: 'share', size: 22, color: primaryColor })
+        )
+      ),
+
+      React.createElement(ScrollView, {
+        style: { flex: 1 },
+        contentContainerStyle: { paddingTop: 16, paddingBottom: scrollBottomPadding, paddingHorizontal: 16 },
+        showsVerticalScrollIndicator: false
+      },
+        React.createElement(View, { style: [styles.sectionCard, { marginBottom: 16, backgroundColor: '#ECFDF5', borderLeftWidth: 4, borderLeftColor: primaryColor }], componentId: 'detail-datetime-card' },
+          React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 }, componentId: 'detail-datetime-head' },
+            React.createElement(MaterialIcons, { name: 'access-time', size: 18, color: primaryColor }),
+            React.createElement(Text, { style: { fontSize: 12, fontWeight: '600', color: primaryColor, marginLeft: 8 }, componentId: 'detail-datetime-label' }, 'SUBMISSION DATE & TIME')
+          ),
+          React.createElement(Text, { style: { fontSize: 16, fontWeight: '700', color: textPrimary, lineHeight: 24 }, componentId: 'detail-datetime-value' }, formatDateTime(item.created_at))
+        ),
+
+        item.photo_data
+          ? React.createElement(View, { style: [styles.sectionCard, { padding: 0, overflow: 'hidden', marginBottom: 12 }], componentId: 'detail-photo-card' },
+              React.createElement(Image, {
+                source: { uri: item.photo_data },
+                style: { width: '100%', height: 260, borderRadius: 14, backgroundColor: '#E5E7EB', overflow: 'hidden' },
+                resizeMode: 'cover',
+                componentId: 'detail-photo'
+              })
+            )
+          : React.createElement(View, { style: [styles.sectionCard, { alignItems: 'center', paddingVertical: 32, marginBottom: 12 }], componentId: 'detail-no-photo' },
+              React.createElement(MaterialIcons, { name: 'image-not-supported', size: 48, color: '#86EFAC' }),
+              React.createElement(Text, { style: { color: textSecondary, fontSize: 14, marginTop: 8 }, componentId: 'detail-no-photo-text' }, 'No photo attached')
+            ),
+
+        React.createElement(View, { style: [styles.sectionCard, { marginBottom: 12 }], componentId: 'detail-desc-card' },
+          React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 }, componentId: 'detail-desc-head' },
+            React.createElement(View, { style: styles.sectionIconBg, componentId: 'detail-desc-icon-bg' },
+              React.createElement(MaterialIcons, { name: 'description', size: 16, color: primaryColor })
+            ),
+            React.createElement(Text, { style: styles.sectionTitle, componentId: 'detail-desc-title' }, 'Description')
+          ),
+          item.text_description
+            ? React.createElement(Text, { style: { fontSize: 14, color: textPrimary, lineHeight: 22 }, componentId: 'detail-desc-text' }, item.text_description)
+            : React.createElement(Text, { style: { fontSize: 14, color: textSecondary, fontStyle: 'italic' }, componentId: 'detail-no-desc' }, 'No text description provided.')
+        ),
+
+        React.createElement(View, { style: [styles.sectionCard, { marginBottom: 12 }], componentId: 'detail-voice-card' },
+          React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 }, componentId: 'detail-voice-head' },
+            React.createElement(View, { style: styles.sectionIconBg, componentId: 'detail-voice-icon-bg' },
+              React.createElement(MaterialIcons, { name: 'mic', size: 16, color: primaryColor })
+            ),
+            React.createElement(Text, { style: styles.sectionTitle, componentId: 'detail-voice-title' }, 'Voice Note')
+          ),
+
+          item.voice_note_data
+            ? React.createElement(View, { style: styles.voicePlayCard, componentId: 'detail-voice-player' },
+                React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', flex: 1 }, componentId: 'detail-voice-info' },
+                  React.createElement(View, { style: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center', marginRight: 12 }, componentId: 'detail-voice-icon-circle' },
+                    React.createElement(MaterialIcons, { name: 'graphic-eq', size: 22, color: primaryColor })
+                  ),
+                  React.createElement(View, { componentId: 'detail-voice-meta' },
+                    React.createElement(Text, { style: { fontSize: 14, fontWeight: '600', color: textPrimary }, componentId: 'detail-voice-label' }, 'Voice Recording'),
+                    React.createElement(Text, { style: { fontSize: 12, color: textSecondary, marginTop: 2 }, componentId: 'detail-voice-dur' },
+                      item.voice_note_duration ? Math.round(item.voice_note_duration) + 's' : 'Audio file'
+                    )
+                  )
+                ),
+                React.createElement(TouchableOpacity, {
+                  style: styles.playBtn,
+                  onPress: handlePlayVoice,
+                  componentId: 'detail-play-btn'
+                },
+                  React.createElement(MaterialIcons, {
+                    key: isCurrentlyPlaying ? 'pause-detail' : 'play-detail',
+                    name: isCurrentlyPlaying ? 'pause' : 'play-arrow',
+                    size: 22,
+                    color: primaryColor
+                  })
+                )
+              )
+            : React.createElement(Text, { style: { fontSize: 14, color: textSecondary, fontStyle: 'italic' }, componentId: 'detail-no-voice' }, 'No voice note attached.')
+        )
+      )
+    );
+  };
+  // @end:SubmissionDetailScreen
+
+  // @section:ProfileScreen @depends:[ThemeContext, styles]
+  const ProfileScreen = function(props) {
+    var themeCtx = useTheme();
+    var theme = themeCtx.theme;
+    var insets = useSafeAreaInsets();
+
+    var currentUserState = useStorage('currentUser', null);
+    var currentUser = currentUserState[0];
+    var setCurrentUser = currentUserState[1];
+
+    var scrollBottomPadding = Platform.OS === 'web' ? WEB_TAB_MENU_PADDING : TAB_MENU_HEIGHT + insets.bottom + SCROLL_EXTRA_PADDING;
+
+    var name = currentUser ? currentUser.fullName : 'User';
+    var phone = currentUser ? currentUser.phoneNumber : '-';
+
+    return React.createElement(View, { style: { flex: 1, backgroundColor: theme.colors.background }, componentId: 'profile-root' },
+      React.createElement(View, {
+        style: { height: HEADER_HEIGHT + insets.top, paddingTop: insets.top, backgroundColor: cardColor, borderBottomWidth: 1, borderBottomColor: '#D1FAE5', justifyContent: 'center', paddingHorizontal: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 3 },
+        componentId: 'profile-header'
+      },
+        React.createElement(Text, { style: styles.screenHeaderTitle, componentId: 'profile-header-title' }, 'Profile')
+      ),
+
+      React.createElement(ScrollView, {
+        style: { flex: 1 },
+        contentContainerStyle: { paddingTop: 24, paddingBottom: scrollBottomPadding, paddingHorizontal: 16 },
+        showsVerticalScrollIndicator: false
+      },
+        React.createElement(View, { style: { alignItems: 'center', marginBottom: 28 }, componentId: 'profile-avatar-area' },
+          React.createElement(View, {
+            style: { width: 96, height: 96, borderRadius: 48, backgroundColor: primaryColor, alignItems: 'center', justifyContent: 'center', shadowColor: primaryColor, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 8, marginBottom: 16 },
+            componentId: 'profile-avatar-circle'
+          },
+            React.createElement(Text, { style: { fontSize: 40, color: '#FFFFFF', fontWeight: '700' }, componentId: 'profile-avatar-initial' }, name ? name[0].toUpperCase() : 'U')
+          ),
+          React.createElement(Text, { style: { fontSize: 22, fontWeight: '700', color: textPrimary }, componentId: 'profile-name' }, name),
+          React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center', marginTop: 4 }, componentId: 'profile-verified-badge' },
+            React.createElement(MaterialIcons, { name: 'verified', size: 16, color: primaryColor }),
+            React.createElement(Text, { style: { fontSize: 13, color: primaryColor, marginLeft: 4, fontWeight: '600' }, componentId: 'profile-verified-text' }, 'Verified')
+          )
+        ),
+
+        React.createElement(View, { style: styles.sectionCard, componentId: 'profile-info-card' },
+          React.createElement(Text, { style: [styles.sectionTitle, { marginBottom: 16 }], componentId: 'profile-info-title' }, 'Account Information'),
+          React.createElement(View, { style: styles.profileRow, componentId: 'profile-name-row' },
+            React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center' }, componentId: 'profile-name-left' },
+              React.createElement(View, { style: styles.sectionIconBg, componentId: 'profile-name-icon' },
+                React.createElement(MaterialIcons, { name: 'person', size: 16, color: primaryColor })
+              ),
+              React.createElement(Text, { style: { fontSize: 13, color: textSecondary, marginLeft: 8 }, componentId: 'profile-name-label' }, 'Full Name')
+            ),
+            React.createElement(Text, { style: { fontSize: 14, fontWeight: '600', color: textPrimary }, componentId: 'profile-name-value' }, name)
+          ),
+          React.createElement(View, { style: [styles.profileRow, { borderBottomWidth: 0 }], componentId: 'profile-phone-row' },
+            React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center' }, componentId: 'profile-phone-left' },
+              React.createElement(View, { style: styles.sectionIconBg, componentId: 'profile-phone-icon' },
+                React.createElement(MaterialIcons, { name: 'phone', size: 16, color: primaryColor })
+              ),
+              React.createElement(Text, { style: { fontSize: 13, color: textSecondary, marginLeft: 8 }, componentId: 'profile-phone-label' }, 'Phone')
+            ),
+            React.createElement(Text, { style: { fontSize: 14, fontWeight: '600', color: textPrimary }, componentId: 'profile-phone-value' }, phone)
+          )
+        ),
+
+        React.createElement(View, { style: [styles.sectionCard, { marginTop: 14 }], componentId: 'profile-app-card' },
+          React.createElement(Text, { style: [styles.sectionTitle, { marginBottom: 14 }], componentId: 'profile-app-title' }, 'About DermaTalk'),
+          React.createElement(View, { style: { flexDirection: 'row', alignItems: 'center' }, componentId: 'profile-about-row' },
+            React.createElement(View, { style: styles.sectionIconBg, componentId: 'profile-about-icon' },
+              React.createElement(MaterialIcons, { name: 'spa', size: 16, color: primaryColor })
+            ),
+            React.createElement(Text, { style: { fontSize: 13, color: textSecondary, flex: 1, marginLeft: 10, lineHeight: 20 }, componentId: 'profile-about-text' }, 'Document and share your skin concerns with ease for professional review.')
+          )
+        )
+      )
+    );
+  };
+  // @end:ProfileScreen
+
+  // @section:styles @depends:[theme]
+  const styles = StyleSheet.create({
+    regTitle: {
+      fontSize: 30,
+      fontWeight: '800',
+      color: textPrimary,
+      letterSpacing: -0.5
+    },
+    regSubtitle: {
+      fontSize: 15,
+      color: textSecondary,
+      marginTop: 6
+    },
+    regCard: {
+      backgroundColor: cardColor,
+      borderRadius: 20,
+      padding: 24,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.08,
+      shadowRadius: 16,
+      elevation: 4
+    },
+    cardTitle: {
+      fontSize: 22,
+      fontWeight: '700',
+      color: textPrimary,
+      marginBottom: 4
+    },
+    cardSubtitle: {
+      fontSize: 13,
+      color: textSecondary,
+      marginBottom: 24
+    },
+    inputGroup: {
+      marginBottom: 18
+    },
+    inputLabel: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: textPrimary,
+      marginBottom: 8
+    },
+    inputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#F9FAFB',
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderColor: '#E5E7EB'
+    },
+    textInput: {
+      flex: 1,
+      height: 50,
+      paddingHorizontal: 12,
+      fontSize: 15,
+      color: textPrimary
+    },
+    primaryBtn: {
+      backgroundColor: primaryColor,
+      borderRadius: 14,
+      height: 54,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: primaryColor,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.35,
+      shadowRadius: 12,
+      elevation: 6
+    },
+    primaryBtnText: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '700'
+    },
+    outlineBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderColor: primaryColor,
+      borderRadius: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 14
+    },
+    outlineBtnText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: primaryColor
+    },
+    otpInput: {
+      width: 46,
+      height: 56,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: '#E5E7EB',
+      backgroundColor: '#F9FAFB',
+      fontSize: 24,
+      fontWeight: '700',
+      color: textPrimary
+    },
+    otpInputFilled: {
+      borderColor: primaryColor,
+      backgroundColor: '#ECFDF5'
+    },
+    otpInputError: {
+      borderColor: '#EF4444'
+    },
+    screenHeaderTitle: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: textPrimary,
+      letterSpacing: -0.3
+    },
+    sectionCard: {
+      backgroundColor: cardColor,
+      borderRadius: 16,
+      padding: 18,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      elevation: 2
+    },
+    sectionTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: textPrimary
+    },
+    sectionBadge: {
+      fontSize: 11,
+      color: textSecondary,
+      marginLeft: 8,
+      backgroundColor: '#F3F4F6',
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 20
+    },
+    sectionIconBg: {
+      width: 32,
+      height: 32,
+      borderRadius: 8,
+      backgroundColor: '#ECFDF5',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 10
+    },
+    photoBtn: {
+      flex: 1,
+      backgroundColor: '#F0FDF4',
+      borderRadius: 12,
+      paddingVertical: 24,
+      alignItems: 'center',
+      borderWidth: 1.5,
+      borderColor: '#D1FAE5',
+      borderStyle: 'dashed'
+    },
+    photoBtnText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: primaryColor,
+      marginTop: 8
+    },
+    descInput: {
+      backgroundColor: '#F9FAFB',
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderColor: '#E5E7EB',
+      padding: 14,
+      fontSize: 14,
+      color: textPrimary,
+      minHeight: 110
+    },
+    recordBtn: {
+      width: 76,
+      height: 76,
+      borderRadius: 38,
+      backgroundColor: primaryColor,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: primaryColor,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.4,
+      shadowRadius: 14,
+      elevation: 8
+    },
+    recordBtnActive: {
+      backgroundColor: '#EF4444',
+      shadowColor: '#EF4444'
+    },
+    voicePlayCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#F0FDF4',
+      borderRadius: 12,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: '#D1FAE5'
+    },
+    playBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: '#D1FAE5',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 8
+    },
+    historyCard: {
+      backgroundColor: cardColor,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 12,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      elevation: 2
+    },
+    historyDate: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: textPrimary,
+      marginBottom: 4
+    },
+    historyDesc: {
+      fontSize: 13,
+      color: textSecondary,
+      lineHeight: 18
+    },
+    tagChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#ECFDF5',
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 20
+    },
+    tagText: {
+      fontSize: 10,
+      color: primaryColor,
+      fontWeight: '600',
+      marginLeft: 3
+    },
+    deleteBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 8,
+      backgroundColor: '#FEE2E2',
+      gap: 4
+    },
+    deleteBtnText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: '#EF4444'
+    },
+    profileRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: '#F3F4F6'
+    }
+  });
+  // @end:styles
+
+  // @section:TabNavigator @depends:[NewConsultationScreen, HistoryScreen, ProfileScreen, navigation-setup]
+  const TabNavigator = function(props) {
+    var routeParams = props.route && props.route.params ? props.route.params : {};
+    var fullName = routeParams.fullName || 'User';
+    var phoneNumber = routeParams.phoneNumber || '';
+    var userId = routeParams.userId || null;
+
+    var currentUserState = useStorage('currentUser', null);
+    var setCurrentUser = currentUserState[1];
+
+    useEffect(function() {
+      if (fullName || phoneNumber) {
+        setCurrentUser({ id: userId, fullName: fullName, phoneNumber: phoneNumber });
+      }
+    }, []);
+
+    var insets = useSafeAreaInsets();
+
+    return React.createElement(View, { style: { flex: 1, width: '100%', height: '100%', overflow: 'hidden' } },
+      React.createElement(Tab.Navigator, {
+        screenOptions: {
+          headerShown: false,
+          tabBarStyle: {
+            position: 'absolute',
+            bottom: 0,
+            height: Platform.OS === 'web' ? TAB_MENU_HEIGHT : TAB_MENU_HEIGHT + insets.bottom,
+            paddingBottom: 0,
+            borderTopWidth: 1,
+            borderTopColor: '#D1FAE5',
+            backgroundColor: cardColor
+          },
+          tabBarItemStyle: { padding: 0 },
+          tabBarActiveTintColor: primaryColor,
+          tabBarInactiveTintColor: textSecondary
+        }
+      },
+        React.createElement(Tab.Screen, {
+          name: 'NewConsultation',
+          component: NewConsultationScreen,
+          options: {
+            tabBarLabel: 'New',
+            tabBarIcon: function(p) { return React.createElement(MaterialIcons, { name: 'add-circle', size: 24, color: p.color }); }
+          }
+        }),
+        React.createElement(Tab.Screen, {
+          name: 'History',
+          component: HistoryScreen,
+          options: {
+            tabBarLabel: 'History',
+            tabBarIcon: function(p) { return React.createElement(MaterialIcons, { name: 'history', size: 24, color: p.color }); }
+          }
+        }),
+        React.createElement(Tab.Screen, {
+          name: 'Profile',
+          component: ProfileScreen,
+          options: {
+            tabBarLabel: 'Profile',
+            tabBarIcon: function(p) { return React.createElement(MaterialIcons, { name: 'person', size: 24, color: p.color }); }
+          }
+        })
+      )
+    );
+  };
+  // @end:TabNavigator
+
+  // @section:return @depends:[ThemeProvider, RegistrationScreen, OTPScreen, TabNavigator, SubmissionDetailScreen]
+  return React.createElement(ThemeProvider, null,
+    React.createElement(View, { style: { flex: 1, width: '100%', height: '100%' } },
+      React.createElement(StatusBar, { barStyle: 'dark-content', backgroundColor: backgroundColor }),
+      React.createElement(Stack.Navigator, {
+        screenOptions: { headerShown: false },
+        initialRouteName: 'Registration'
+      },
+        React.createElement(Stack.Screen, { name: 'Registration', component: RegistrationScreen }),
+        React.createElement(Stack.Screen, { name: 'OTP', component: OTPScreen, initialParams: { fullName: '', phoneNumber: '', otpCode: '000000' } }),
+        React.createElement(Stack.Screen, { name: 'MainApp', component: TabNavigator }),
+        React.createElement(Stack.Screen, { name: 'SubmissionDetail', component: SubmissionDetailScreen, initialParams: { submissionId: null, submissionData: null } })
+      )
+    )
+  );
+  // @end:return
+};
+return ComponentFunction;
